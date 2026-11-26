@@ -344,6 +344,8 @@
     { k: 'dv', t: 'Δ Raubzüge', n: 1 }, { k: 'dq', t: 'Δ Quote', n: 1 },
   ];
 
+  const zeigeStamm = () => { const c = q('#rz-stamm'); return !c || c.checked; };
+
   function sortiert() {
     const { k, dir } = sort;
     return [...ergebnis.rows].sort((a, b) => {
@@ -386,12 +388,12 @@
       : `<b>${ok} von ${bewertet}</b> Spielern erreichen mindestens <b>${ziel} %</b> der Raubzugsquote ` +
         `(Modus: ${heute ? 'tagesaktuell' : 'Rekordwert (Tagesbester)'}).<br>` + vergleichHtml + (hinweisHtml ? '<br>' + hinweisHtml : '');
     q('#rz-diag').value = diagText();
-    const cols = heute ? SPALTEN : [...SPALTEN, { k: 'datum', t: 'Raubzug-Rekord am' }];
+    const cols = (heute ? SPALTEN : [...SPALTEN, { k: 'datum', t: 'Raubzug-Rekord am' }]).filter((c) => c.k !== 'tag' || zeigeStamm());
     let h = '<table class="rz-tab"><thead><tr><th>#</th>' +
       cols.map((c) => `<th data-k="${c.k}" style="cursor:pointer">${c.t}${sort.k === c.k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>';
     rows.forEach((r, i) => {
       const cls = klasse(r, ziel);
-      h += `<tr class="${cls}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(r.tag)}</td>` +
+      h += `<tr class="${cls}"><td>${i + 1}</td><td>${esc(r.name)}</td>${zeigeStamm() ? `<td>${esc(r.tag)}</td>` : ''}` +
         `<td class="n">${fmt(r.punkte)}</td><td class="n">${fmt(r.doerfer)}</td>` +
         `<td class="n">${fmt(r.raubzug)}</td>` +
         `<td class="n">${fmt(r.soll)}</td><td class="n"><b>${r.quote == null ? '–' : r.quote.toFixed(0) + ' %'}</b></td>` +
@@ -419,12 +421,12 @@
     const heute = ergebnis.modus === 'heute';
     const rows = sortiert();
     let t = `[b]Raubzug-Auswertung Welt ${gd.world}[/b] – ${heute ? 'tagesaktuell' : 'Rekordwerte (Tagesbester)'}, Zielquote ${ziel} %\n`;
-    t += '[table]\n[**]#[||]Spieler[||]Stamm[||]Punkte[||]Raubzüge[||]Soll[||]Quote[||]Δ Quote[||]Rekord am[/**]\n';
+    t += `[table]\n[**]#[||]Spieler${zeigeStamm() ? '[||]Stamm' : ''}[||]Punkte[||]Raubzüge[||]Soll[||]Quote[||]Δ Quote[||]Rekord am[/**]\n`;
     rows.forEach((r, i) => {
       const c = farbe[klasse(r, ziel)];
       const alt = alterInTagen(r.datum);
       const dc = alt == null ? farbe[''] : alt > 14 ? farbe['rz-bad'] : alt > 7 ? farbe['rz-mid'] : farbe['rz-ok'];   // gleiche Farben wie die Quote: grün bis 7 Tage, gelb/orange über 7, rot über 14
-      t += `[*]${i + 1}[|][player]${r.name}[/player][|]${r.tag}[|]${fmt(r.punkte)}[|]${fmt(r.raubzug)}[|]${fmt(r.soll)}[|][color=${c}][b]${r.quote == null ? '–' : r.quote.toFixed(0) + ' %'}[/b][/color][|][color=${dFarbe(r)}]${dqText(r)}[/color][|][color=${dc}]${datumAbs(r.datum)}[/color]\n`;
+      t += `[*]${i + 1}[|][player]${r.name}[/player]${zeigeStamm() ? '[|]' + r.tag : ''}[|]${fmt(r.punkte)}[|]${fmt(r.raubzug)}[|]${fmt(r.soll)}[|][color=${c}][b]${r.quote == null ? '–' : r.quote.toFixed(0) + ' %'}[/b][/color][|][color=${dFarbe(r)}]${dqText(r)}[/color][|][color=${dc}]${datumAbs(r.datum)}[/color]\n`;
     });
     t += '[/table]';
     if (ergebnis.vergleich.datum) t += `\nΔ Quote = Veränderung der Quote in Prozentpunkten (PP) gegenüber der Messung vom ${ergebnis.vergleich.datum}.`;
@@ -435,11 +437,11 @@
     const heute = ergebnis.modus === 'heute';
     const z = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const nz = (v) => (v == null ? '' : String(Math.round(v)));
-    const kopf = ['Rang', 'Spieler', 'Stamm', 'Punkte', 'Doerfer', 'Raubzuege', 'Soll_Raubzug', 'Quote_Prozent', 'Delta_Raubzuege', 'Delta_Quote_PP', 'Vergleich_mit'];
+    const kopf = ['Rang', 'Spieler'].concat(zeigeStamm() ? ['Stamm'] : [], ['Punkte', 'Doerfer', 'Raubzuege', 'Soll_Raubzug', 'Quote_Prozent', 'Delta_Raubzuege', 'Delta_Quote_PP', 'Vergleich_mit']);
     if (!heute) kopf.push('Raubzug_Rekord_am');
     const lines = [kopf.map(z).join(';')];
     sortiert().forEach((r, i) => {
-      const l = [i + 1, r.name, r.tag, nz(r.punkte), nz(r.doerfer), nz(r.raubzug), nz(r.soll), r.quote == null ? '' : r.quote.toFixed(1).replace('.', ',')];
+      const l = [i + 1, r.name].concat(zeigeStamm() ? [r.tag] : [], [nz(r.punkte), nz(r.doerfer), nz(r.raubzug), nz(r.soll), r.quote == null ? '' : r.quote.toFixed(1).replace('.', ',')]);
       l.push(r.dv == null ? '' : Math.round(r.dv), r.dq == null ? '' : r.dq.toFixed(1).replace('.', ','), r.dq == null ? '' : ergebnis.vergleich.datum);
       if (!heute) l.push(datumAbs(r.datum));
       lines.push(l.map(z).join(';'));
@@ -455,7 +457,7 @@
     const cols = [
       { t: '#', f: (r, i) => String(i + 1), r: 1 },
       { t: 'Spieler', f: (r) => r.name },
-      { t: 'Stamm', f: (r) => r.tag },
+      ...(zeigeStamm() ? [{ t: 'Stamm', f: (r) => r.tag }] : []),
       { t: 'Punkte', f: (r) => fmt(r.punkte), r: 1 },
       { t: 'Dörfer', f: (r) => fmt(r.doerfer), r: 1 },
       { t: 'Raubzüge', f: (r) => fmt(r.raubzug), r: 1 },
@@ -598,7 +600,7 @@
         <div id="rz-status" style="margin-top:6px"></div>
       </div>
       <div id="rz-result" style="display:none">
-        <div>Zielquote: <select id="rz-ziel">${zielOpt.join('')}</select>
+        <div>Zielquote: <select id="rz-ziel">${zielOpt.join('')}</select> <label><input type="checkbox" id="rz-stamm" checked> Stamm anzeigen</label>
           <button id="rz-bbbtn">BB-Code</button><button id="rz-pngbtn" title="Tabelle als Bild, z. B. zum Hochladen in Discord">Als Bild speichern (PNG)</button><button id="rz-pngcopy" title="Bild in die Zwischenablage, dann in Discord mit Strg+V einfügen">Bild kopieren</button><button id="rz-csvbtn">CSV herunterladen</button><button id="rz-neu">Neue Auswertung</button></div>
         <div id="rz-bildstatus" style="color:#2e5d2e"></div>
         <div id="rz-summary" style="margin:6px 0"></div>
@@ -611,6 +613,7 @@
     q('.rz-close').onclick = () => (box.style.display = 'none');
     q('#rz-start').onclick = () => { q('#rz-ziel').value = q('#rz-ziel-setup').value; starten(); };
     q('#rz-ziel').onchange = renderTabelle;
+    q('#rz-stamm').onchange = renderTabelle;
     q('#rz-histloesch').onclick = () => {
       try { localStorage.removeItem(HKEY); setStatus('Gespeicherte Altwerte gelöscht.'); } catch (x) { setStatus('Löschen nicht möglich.', true); }
     };
